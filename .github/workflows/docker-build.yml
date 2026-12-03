@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - docker
-      - update-12-1-2026b
+      - update-12-3-2026
 
 env:
   REGISTRY: ghcr.io
