@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG WAN2GP_REF=4f8d5edd93eca2d4f0474d9c21fa913c8ced3fa4
+ARG WAN2GP_REF=5c3d1d9eff572128397cd26bcc5d6adaca38549a
 
 # The build image supplies nvcc-compatible CUDA headers when assembling the
 # Python environment. Native attention and GGUF extensions use verified
