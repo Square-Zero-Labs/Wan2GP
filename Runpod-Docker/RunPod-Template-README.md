@@ -1,6 +1,6 @@
 # Wan2GP - AI Image and Video Generation Template
 
-#### Last Updated on 12/3/2026 to WanGP v20.41 - Drawing the Line
+#### Last Updated on 12/12/2026 to WanGP v21.21 -A Face for Deepy
 
 ### _This version targets both A40 and RTX 5090 GPUs_
 
