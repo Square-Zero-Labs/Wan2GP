@@ -43,7 +43,7 @@ Do not promote the candidate until the A40 and RTX 5090 acceptance tests pass.
 ## RunPod configuration
 
 - Container disk: 50 GB or more
-- Persistent volume: 75 GB or more
+- Volume disk or network volume: 75 GB or more, or use a global volume
 - Volume mount: `/workspace`
 - HTTP ports: `7862,8888`
 - Host driver: R570 or newer. CUDA 12.8 does not require an R580 driver.
@@ -74,7 +74,7 @@ The default Jupyter interpreter and the `Wan2GP (Python 3.11)` kernel use the sa
 Application and Supervisor logs are persistent:
 
 ```bash
-tail -f /workspace/wan2gp.log
+tail -f /opt/wan2gp-runtime/wan2gp.log
 supervisorctl -c /etc/supervisor/wan2gp.conf status
 ```
 
@@ -90,7 +90,7 @@ Apply a compatible upstream live update:
 update-wan2gp.sh
 ```
 
-The updater stashes tracked local edits, fast-forwards upstream `main`, filters image-owned and incompatible dependencies, installs source-coupled packages such as Gradio from the updated requirements, validates the frontend assets against that source, and then restarts Wan2GP. On failure it restores the previous source commit and dependency snapshot. Untracked models, outputs, and configuration are not touched. Its compatible dependency manifest is persisted in `/workspace/.wan2gp-state` and reconciled after pod recreation.
+The updater stashes tracked local edits, fast-forwards upstream `main`, filters image-owned and incompatible dependencies, installs source-coupled packages such as Gradio from the updated requirements, validates the frontend assets against that source, and then restarts Wan2GP. On failure it restores the previous source commit and dependency snapshot. Untracked models, outputs, and configuration are not touched. The dependency manifest stays with the checkout. Standard volumes retain both across pod recreation. Global mode starts from the image revision on a new container.
 
 Core Torch, CUDA, Triton, ONNX, Sage, and GGUF kernel versions never change during a live update; updating those requires a new container image.
 
@@ -138,12 +138,23 @@ The unauthenticated request must return `401`; the authenticated request must re
 Wan2GP's GGUF CUDA numerical self-test. Test a short Deepy/Showrunner planning
 request with GGUF Q4 weights and Speculative Decoding Disabled on each GPU.
 Confirm `[GGUF][llama.cpp CUDA] kernels available.` and an active Q4_K/Q6_K
-linear fast path in `/workspace/wan2gp.log`.
+linear fast path in `/opt/wan2gp-runtime/wan2gp.log`.
 
-## Persistent paths
+## Storage modes
 
-- `/workspace/Wan2GP` — live application checkout
-- `/workspace/.wan2gp-state` — live-update state and history
-- `/workspace/wan2gp.log` — application log
-- `/opt/wan2gp_source` — immutable image seed used on a fresh volume
-- `/opt/wan2gp-venv` — image-owned Python environment
+Keep the primary mount at `/workspace`. The default `WAN2GP_STORAGE=auto` tests permission changes on one temporary file at startup. The pod log prints the selected mode and checkout path. Set the variable explicitly if the filesystem reports unexpected permissions.
+
+| Path or behavior | `standard` (volume disk or network volume) | `global` (global volume) |
+|---|---|---|
+| Application, Git, live updates, logs | Under `/workspace` as before | Under `/opt/wan2gp-local` on the container disk |
+| Default checkpoints, LoRAs, outputs | `/workspace/Wan2GP/{ckpts,loras,outputs}` | `/workspace/{ckpts,loras,outputs}` |
+| Main settings | `/workspace/Wan2GP/wgp_config.json` | Local working copy backed up to `/workspace/config/wgp_config.json` |
+| Other state, including queued jobs and custom files in the checkout | On the volume | Container lifetime only |
+
+In both modes, `/opt/wan2gp-runtime` points to the active root. Use `/opt/wan2gp-runtime/Wan2GP` to access the running checkout and `/opt/wan2gp-runtime/wan2gp.log` to follow logs. The Python environment and seed stay under `/opt`.
+
+For a [RunPod global volume](https://docs.runpod.io/storage/globalvolume/overview), deploy the new image with the global volume at `/workspace`. A failed older restore under `/workspace/Wan2GP` is ignored and left intact. If that tree contains user data, copy the desired files into the global paths above before starting a new pod. If you attach both volume types, the network volume at `/workspace` uses standard mode. The optional second mount at `/workspace-global` is available for manual use.
+
+Global mode links the three data directories from the local checkout. Use a single writer. Downloads that require file locking or permission changes may emit warnings or fail on object storage. Preload the affected weights under `/workspace/ckpts` before launch if needed. Settings are copied on change every five seconds and on graceful shutdown. Wait for the copy before terminating a pod. If an interrupted write leaves invalid JSON, startup tries `wgp_config.backup.json` in the same directory. Check `/opt/wan2gp-runtime/config-sync.log` for errors.
+
+Run `python3 -B -m unittest discover -s Runpod-Docker` with rsync installed. On a real global volume, also verify a model download, generation, settings change, and reuse of all three on a new pod. Repeat on a standard volume with a pre-existing checkout and confirm live updates persist.

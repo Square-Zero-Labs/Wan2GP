@@ -139,6 +139,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_NO_CACHE_DIR=1 \
     HF_HUB_ENABLE_HF_TRANSFER=0 \
     HF_XET_HIGH_PERFORMANCE=1 \
+    WAN2GP_SYNC_CONFIG=false \
     SHELL=/bin/bash \
     VIRTUAL_ENV=/opt/wan2gp-venv \
     PATH=/opt/wan2gp-venv/bin:${PATH}
@@ -173,6 +174,7 @@ COPY --from=builder /opt/wan2gp-venv /opt/wan2gp-venv
 COPY --from=builder /opt/wan2gp_source /opt/wan2gp_source
 COPY --from=builder /opt/wan2gp-container /opt/wan2gp-container
 
+COPY Runpod-Docker/storage.py /opt/wan2gp-container/storage.py
 COPY Runpod-Docker/start-wan2gp.sh /usr/local/bin/start-wan2gp.sh
 COPY Runpod-Docker/update-wan2gp.sh /usr/local/bin/update-wan2gp.sh
 COPY Runpod-Docker/restart-wan2gp.sh /usr/local/bin/restart-wan2gp.sh
@@ -192,6 +194,8 @@ RUN chmod 0755 \
     --name=wan2gp \
     --display-name='Wan2GP (Python 3.11)' \
     && nginx -t \
+    && mkdir -p /workspace \
+    && ln -s /workspace /opt/wan2gp-runtime \
     && /usr/bin/python3 -c \
     'from supervisor.options import ServerOptions; ServerOptions().realize(["-c", "/etc/supervisor/wan2gp.conf"]); print("Supervisor configuration parsed")' \
     && if command -v nvcc >/dev/null; then \
@@ -199,7 +203,7 @@ RUN chmod 0755 \
     exit 1; \
     fi
 
-WORKDIR /workspace/Wan2GP
+WORKDIR /workspace
 
 EXPOSE 7862 8888
 
