@@ -71,10 +71,10 @@ The default Jupyter interpreter and the `Wan2GP (Python 3.11)` kernel use the sa
 
 ## Operations
 
-Application and Supervisor logs are persistent:
+Follow the application log on any storage type. Supervisor logs to `/workspace/supervisord.log`.
 
 ```bash
-tail -f /opt/wan2gp-runtime/wan2gp.log
+tail -f /workspace/wan2gp.log
 supervisorctl -c /etc/supervisor/wan2gp.conf status
 ```
 
@@ -138,7 +138,7 @@ The unauthenticated request must return `401`; the authenticated request must re
 Wan2GP's GGUF CUDA numerical self-test. Test a short Deepy/Showrunner planning
 request with GGUF Q4 weights and Speculative Decoding Disabled on each GPU.
 Confirm `[GGUF][llama.cpp CUDA] kernels available.` and an active Q4_K/Q6_K
-linear fast path in `/opt/wan2gp-runtime/wan2gp.log`.
+linear fast path in `/workspace/wan2gp.log`.
 
 ## Storage modes
 
@@ -146,15 +146,23 @@ Keep the primary mount at `/workspace`. The default `WAN2GP_STORAGE=auto` tests 
 
 | Path or behavior | `standard` (volume disk or network volume) | `global` (global volume) |
 |---|---|---|
-| Application, Git, live updates, logs | Under `/workspace` as before | Under `/opt/wan2gp-local` on the container disk |
+| Application, Git, live updates | Under `/workspace` as before | Under `/opt/wan2gp-local` on the container disk |
 | Default checkpoints, LoRAs, outputs | `/workspace/Wan2GP/{ckpts,loras,outputs}` | `/workspace/{ckpts,loras,outputs}` |
 | Main settings | `/workspace/Wan2GP/wgp_config.json` | Local working copy backed up to `/workspace/config/wgp_config.json` |
 | Other state, including queued jobs and custom files in the checkout | On the volume | Container lifetime only |
 
-In both modes, `/opt/wan2gp-runtime` points to the active root. Use `/opt/wan2gp-runtime/Wan2GP` to access the running checkout and `/opt/wan2gp-runtime/wan2gp.log` to follow logs. The Python environment and seed stay under `/opt`.
+In both modes, `/opt/wan2gp-runtime` points to the active root. Use `/opt/wan2gp-runtime/Wan2GP` to access the running checkout and `/workspace/wan2gp.log` to follow logs. The Python environment and seed stay under `/opt`.
 
 For a [RunPod global volume](https://docs.runpod.io/storage/globalvolume/overview), deploy the new image with the global volume at `/workspace`. A failed older restore under `/workspace/Wan2GP` is ignored and left intact. If that tree contains user data, copy the desired files into the global paths above before starting a new pod. If you attach both volume types, the network volume at `/workspace` uses standard mode. The optional second mount at `/workspace-global` is available for manual use.
 
 Global mode links the three data directories from the local checkout. Use a single writer. Downloads that require file locking or permission changes may emit warnings or fail on object storage. Preload the affected weights under `/workspace/ckpts` before launch if needed. Settings are copied on change every five seconds and on graceful shutdown. Wait for the copy before terminating a pod. If an interrupted write leaves invalid JSON, startup tries `wgp_config.backup.json` in the same directory. Check `/opt/wan2gp-runtime/config-sync.log` for errors.
 
 Run `python3 -B -m unittest discover -s Runpod-Docker` with rsync installed. On a real global volume, also verify a model download, generation, settings change, and reuse of all three on a new pod. Repeat on a standard volume with a pre-existing checkout and confirm live updates persist.
+
+### Log behavior
+
+Standard mode writes both logs directly to `/workspace` with Supervisor rotation. Global mode mirrors new bytes from the local logs every two seconds. Each mirror starts over at 50 MiB. Local rotated files stay on the container disk. Global storage writes incur request charges and visibility can lag. For immediate output or if a mirror fails, use `tail -f /opt/wan2gp-runtime/wan2gp.log` and check `/opt/wan2gp-runtime/log-sync.log`. Use one pod per log destination.
+
+### Vast.ai
+
+Use a writable `/workspace` and keep your existing startup command. A normal Linux filesystem selects standard mode. Set `WAN2GP_STORAGE=standard` to force that layout on a compatible mount. If using [Vast SSH or Jupyter launch mode](https://github.com/vast-ai/docs/blob/main/guides/templates/template-settings.mdx), make sure the on-start script invokes `/usr/local/bin/start-wan2gp.sh` once. Those modes replace the image startup command. Use absolute paths in custom scripts because the image working directory is now `/workspace`.

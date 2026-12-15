@@ -32,4 +32,4 @@ until curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; do
 done
 
 supervisorctl -c "$SUPERVISOR_CONFIG" status wan2gp
-echo "Wan2GP restarted successfully. Logs: /opt/wan2gp-runtime/wan2gp.log"
+echo "Wan2GP restarted successfully. Logs: /workspace/wan2gp.log"

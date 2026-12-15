@@ -9,9 +9,9 @@ CONTAINER_SUPPORT_DIR="/opt/wan2gp-container"
 echo "=== Wan2GP Container Startup ==="
 
 "$VENV_DIR/bin/python" "$CONTAINER_SUPPORT_DIR/storage.py"
-export WAN2GP_SYNC_CONFIG=false
+export WAN2GP_GLOBAL_STORAGE=false
 if [ /opt/wan2gp-runtime -ef /opt/wan2gp-local ]; then
-  export WAN2GP_SYNC_CONFIG=true
+  export WAN2GP_GLOBAL_STORAGE=true
 fi
 
 mkdir -p "$STATE_DIR"
