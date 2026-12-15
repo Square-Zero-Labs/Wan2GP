@@ -1,8 +1,8 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-APP_DIR="/workspace/Wan2GP"
-STATE_DIR="/workspace/.wan2gp-state"
+APP_DIR="/opt/wan2gp-runtime/Wan2GP"
+STATE_DIR="/opt/wan2gp-runtime/.wan2gp-state"
 VENV_DIR="/opt/wan2gp-venv"
 SUPPORT_DIR="/opt/wan2gp-container"
 SUPERVISOR_CONFIG="/etc/supervisor/wan2gp.conf"
