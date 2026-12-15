@@ -31,7 +31,7 @@ This template uses a lean RunPod Ubuntu 24.04 service base with a pinned CUDA 12
 Mount your volume at `/workspace`. The template automatically selects storage mode and prints it in the pod logs. To override detection, set `WAN2GP_STORAGE` in the template environment.
 
 - **Volume disk or network volume** (`standard`) keeps the existing checkout and data in `/workspace/Wan2GP`.
-- **Global volume** (`global`) keeps checkpoints, LoRAs, outputs and main settings in `/workspace/ckpts`, `/workspace/loras`, `/workspace/outputs` and `/workspace/config`. The checkout, logs, queued jobs and live updates stay on the container disk. Allow five seconds for settings to sync before stopping. Use one writer per volume.
+- **Global volume** (`global`) keeps checkpoints, LoRAs, outputs and main settings in `/workspace/ckpts`, `/workspace/loras`, `/workspace/outputs` and `/workspace/config`. The checkout, queued jobs and live updates stay on the container disk. Allow five seconds for settings to sync before stopping. Use one writer per volume.
 
 Use `/opt/wan2gp-runtime/Wan2GP` for the active application directory in either mode, including in tutorials that refer to `/workspace/Wan2GP`.
 
@@ -77,9 +77,11 @@ WAN2GP_PASSWORD=your_secure_password
 
 ### Check logs for issues
 
+On global volumes, both `/workspace/wan2gp.log` and `/workspace/supervisord.log` update in batches about every two seconds. For immediate output, use `tail -f /opt/wan2gp-runtime/wan2gp.log`.
+
 ```bash
 # Check if services are running
-tail -f /opt/wan2gp-runtime/wan2gp.log
+tail -f /workspace/wan2gp.log
 ```
 
 ### Quick Restart Command
@@ -92,7 +94,7 @@ tail -f /opt/wan2gp-runtime/wan2gp.log
 - Check available space on the volume and container disk
 - Clean up old outputs in `/opt/wan2gp-runtime/Wan2GP/outputs`
 - Remove unused models from `/opt/wan2gp-runtime/Wan2GP/ckpts`
-- Remove old logs at `/opt/wan2gp-runtime/wan2gp.log`
+- Remove old rotated logs only after checking which files are active.
 
 ### Running on RTX 5090
 
@@ -120,7 +122,7 @@ To run the live update:
     update-wan2gp.sh
     ```
 3.  The script will stop the application, download the latest code, update compatible dependencies, validate the result, and restart the service. If validation fails, it restores the previous version.
-4.  You can monitor the progress in the terminal and check the application log once it's complete: `tail -f /opt/wan2gp-runtime/wan2gp.log`
+4.  You can monitor the progress in the terminal and check the application log once it's complete: `tail -f /workspace/wan2gp.log`
 
 ## Walkthroughs and Tutorials
 
