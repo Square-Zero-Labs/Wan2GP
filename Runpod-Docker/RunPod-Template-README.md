@@ -28,6 +28,13 @@ This template uses a lean RunPod Ubuntu 24.04 service base with a pinned CUDA 12
 - **NVIDIA Driver**: Select a machine with an **R570 or newer** NVIDIA driver. CUDA 12.8 is supplied by the container, so the host does not need a separate CUDA 12.8 toolkit.
 - **Supported GPUs**: A40 and RTX 5090
 
+Mount your volume at `/workspace`. The template automatically selects storage mode and prints it in the pod logs. To override detection, set `WAN2GP_STORAGE` in the template environment.
+
+- **Volume disk or network volume** (`standard`) keeps the existing checkout and data in `/workspace/Wan2GP`.
+- **Global volume** (`global`) keeps checkpoints, LoRAs, outputs and main settings in `/workspace/ckpts`, `/workspace/loras`, `/workspace/outputs` and `/workspace/config`. The checkout, logs, queued jobs and live updates stay on the container disk. Allow five seconds for settings to sync before stopping. Use one writer per volume.
+
+Use `/opt/wan2gp-runtime/Wan2GP` for the active application directory in either mode, including in tutorials that refer to `/workspace/Wan2GP`.
+
 ### 2. Wait for Startup (Important!)
 
 - ⏱️ **The application takes a few minutes to fully start**
@@ -72,7 +79,7 @@ WAN2GP_PASSWORD=your_secure_password
 
 ```bash
 # Check if services are running
-tail -f /workspace/wan2gp.log
+tail -f /opt/wan2gp-runtime/wan2gp.log
 ```
 
 ### Quick Restart Command
@@ -82,10 +89,10 @@ tail -f /workspace/wan2gp.log
 
 ### Out of Space?
 
-- Increase your **Volume Storage** (not Container Disk)
-- Clean up old outputs in `/workspace/outputs`
-- Remove unused models from `/workspace/models`
-- Remove old logs at `/worskpace/wan2gp.log`
+- Check available space on the volume and container disk
+- Clean up old outputs in `/opt/wan2gp-runtime/Wan2GP/outputs`
+- Remove unused models from `/opt/wan2gp-runtime/Wan2GP/ckpts`
+- Remove old logs at `/opt/wan2gp-runtime/wan2gp.log`
 
 ### Running on RTX 5090
 
@@ -103,7 +110,7 @@ If you want to update the Wan2GP application to the latest version of Wan2GP wit
 > 🛑 **DANGER: This is an advanced feature and can break your pod.**
 >
 > - **Untested Code:** You are pulling the latest code from the Wan2GP repository, which has not been tested in this specific environment. It may have new dependencies or bugs that cause the application to fail.
-> - **Restarting Pod:** Compatible live-update dependencies are recorded under `/workspace` and reconciled when the pod restarts. Core CUDA, PyTorch, Triton, ONNX, and attention packages remain pinned to the container image.
+> - **Restarting Pod:** Standard mode retains live updates on the volume. In global mode a new container starts with the image version. Core CUDA, PyTorch, Triton, ONNX, and attention packages remain pinned to the container image.
 
 To run the live update:
 
@@ -113,7 +120,7 @@ To run the live update:
     update-wan2gp.sh
     ```
 3.  The script will stop the application, download the latest code, update compatible dependencies, validate the result, and restart the service. If validation fails, it restores the previous version.
-4.  You can monitor the progress in the terminal and check the application log once it's complete: `tail -f /workspace/wan2gp.log`
+4.  You can monitor the progress in the terminal and check the application log once it's complete: `tail -f /opt/wan2gp-runtime/wan2gp.log`
 
 ## Walkthroughs and Tutorials
 
