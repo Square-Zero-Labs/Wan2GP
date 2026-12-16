@@ -155,9 +155,15 @@ In both modes, `/opt/wan2gp-runtime` points to the active root. Use `/opt/wan2gp
 
 For a [RunPod global volume](https://docs.runpod.io/storage/globalvolume/overview), deploy the new image with the global volume at `/workspace`. A failed older restore under `/workspace/Wan2GP` is ignored and left intact. If that tree contains user data, copy the desired files into the global paths above before starting a new pod. If you attach both volume types, the network volume at `/workspace` uses standard mode. The optional second mount at `/workspace-global` is available for manual use.
 
-Global mode links the three data directories from the local checkout. Use a single writer. Downloads that require file locking or permission changes may emit warnings or fail on object storage. Preload the affected weights under `/workspace/ckpts` before launch if needed. Settings are copied on change every five seconds and on graceful shutdown. Wait for the copy before terminating a pod. If an interrupted write leaves invalid JSON, startup tries `wgp_config.backup.json` in the same directory. Check `/opt/wan2gp-runtime/config-sync.log` for errors.
+Global mode links the three data directories from the local checkout. Use a single writer. For Hugging Face Hub 0.36.2 downloads staged and finalized on the global volume, WanGP skips the temporary permission probe and chmod. Other tools that require file locking or permission changes may still emit warnings or fail on object storage. Preload the affected weights under `/workspace/ckpts` before launch if needed. Settings are copied on change every five seconds and on graceful shutdown. Wait for the copy before terminating a pod. If an interrupted write leaves invalid JSON, startup tries `wgp_config.backup.json` in the same directory. Check `/opt/wan2gp-runtime/config-sync.log` for errors.
 
 Run `python3 -B -m unittest discover -s Runpod-Docker` with rsync installed. On a real global volume, also verify a model download, generation, settings change, and reuse of all three on a new pod. Repeat on a standard volume with a pre-existing checkout and confirm live updates persist.
+
+### Saving videos on global volumes
+
+WanGP can finish encoding a video in `/tmp` and then move it to `outputs/` on another filesystem. In global mode, the container loads `global_volume/sitecustomize.py` for `wgp.py` to skip Python's filesystem metadata copy for destinations resolving under `/workspace`. File contents, including embedded media metadata, still copy normally. Standard mode keeps Python's default behavior.
+
+If an older image reported `PermissionError` in `shutil.copystat`, check `/workspace/outputs` before regenerating. The file may already be playable even if the job failed before WanGP recorded it or added generation settings.
 
 ### Log behavior
 
