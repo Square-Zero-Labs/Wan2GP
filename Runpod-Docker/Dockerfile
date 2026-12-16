@@ -175,6 +175,7 @@ COPY --from=builder /opt/wan2gp_source /opt/wan2gp_source
 COPY --from=builder /opt/wan2gp-container /opt/wan2gp-container
 
 COPY Runpod-Docker/storage.py /opt/wan2gp-container/storage.py
+COPY Runpod-Docker/global_volume/sitecustomize.py /opt/wan2gp-container/global_volume/sitecustomize.py
 COPY Runpod-Docker/mirror_logs.py /opt/wan2gp-container/mirror_logs.py
 COPY Runpod-Docker/start-wan2gp.sh /usr/local/bin/start-wan2gp.sh
 COPY Runpod-Docker/update-wan2gp.sh /usr/local/bin/update-wan2gp.sh

@@ -76,4 +76,9 @@ if ! kill -0 "$RUNPOD_SERVICES_PID" 2>/dev/null; then
   wait "$RUNPOD_SERVICES_PID"
 fi
 
+# WanGP re-launches itself with the same environment on application restarts.
+if [ "$WAN2GP_GLOBAL_STORAGE" = true ]; then
+  export PYTHONPATH="$CONTAINER_SUPPORT_DIR/global_volume${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
 exec /usr/bin/supervisord -n -c /etc/supervisor/wan2gp.conf
