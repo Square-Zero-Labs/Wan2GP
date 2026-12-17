@@ -1,22 +1,42 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-APP_DIR="/opt/wan2gp-runtime/Wan2GP"
-STATE_DIR="/opt/wan2gp-runtime/.wan2gp-state"
+APP_DIR="/workspace/Wan2GP"
+SOURCE_DIR="/opt/wan2gp_source"
+STATE_DIR="/workspace/.wan2gp-state"
 VENV_DIR="/opt/wan2gp-venv"
 CONTAINER_SUPPORT_DIR="/opt/wan2gp-container"
 
 echo "=== Wan2GP Container Startup ==="
 
-"$VENV_DIR/bin/python" "$CONTAINER_SUPPORT_DIR/storage.py"
-export WAN2GP_GLOBAL_STORAGE=false
-if [ /opt/wan2gp-runtime -ef /opt/wan2gp-local ]; then
-  export WAN2GP_GLOBAL_STORAGE=true
+# Check a disposable file before touching a new or existing checkout.
+# Some mounts silently ignore chmod, so verify both permission changes.
+probe=$(mktemp /workspace/.wan2gp-probe.XXXXXXXX) || {
+  echo "ERROR: Cannot create files in /workspace. Check the mount, permissions and free space." >&2
+  exit 1
+}
+trap 'rm -f -- "$probe"' EXIT
+for mode in 640 600; do
+  if ! chmod "$mode" "$probe" || [ "$(stat -c %a "$probe")" != "$mode" ]; then
+    echo "ERROR: /workspace must support Unix file permissions. RunPod Global Volumes are unsupported." >&2
+    echo "Mount a Volume Disk or Network Volume at /workspace and restart the pod." >&2
+    exit 1
+  fi
+done
+rm -f -- "$probe"
+trap - EXIT
+
+if [ ! -f "$APP_DIR/wgp.py" ]; then
+  echo "Restoring Wan2GP application files..."
+  mkdir -p "$APP_DIR"
+  rsync -a --no-owner --no-group "$SOURCE_DIR/" "$APP_DIR/"
+else
+  echo "Using existing Wan2GP application files in $APP_DIR"
 fi
 
 mkdir -p "$STATE_DIR"
 
-# A live update is stored alongside the checkout while the Python environment
+# A live update is stored on the persistent volume while the Python environment
 # lives on the replaceable container disk. Reapply its compatible non-core
 # requirements whenever a new container is created for the same volume.
 if [ -f "$STATE_DIR/requirements.filtered.txt" ]; then
@@ -74,11 +94,6 @@ sleep 2
 if ! kill -0 "$RUNPOD_SERVICES_PID" 2>/dev/null; then
   echo "ERROR: RunPod services failed during startup" >&2
   wait "$RUNPOD_SERVICES_PID"
-fi
-
-# WanGP re-launches itself with the same environment on application restarts.
-if [ "$WAN2GP_GLOBAL_STORAGE" = true ]; then
-  export PYTHONPATH="$CONTAINER_SUPPORT_DIR/global_volume${PYTHONPATH:+:$PYTHONPATH}"
 fi
 
 exec /usr/bin/supervisord -n -c /etc/supervisor/wan2gp.conf

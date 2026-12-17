@@ -2,7 +2,7 @@
 
 #### Last Updated on 12/15/2026 to WanGP v21.33 This ain't Real?
 
-### _This version targets both A40 and RTX 5090 GPUs_
+> **RunPod Global Volumes are unsupported.** Mount a Volume Disk or Network Volume at `/workspace`. Choose a Network Volume to keep files across pod replacements.
 
 - Python 3.11, PyTorch 2.10, and CUDA 12.8 are installed in the container.
 - The prebuilt SageAttention 2.2 wheel includes the native targets needed by both GPUs.
@@ -13,8 +13,6 @@
 WAN2GP (aka "Wan for the GPU Poor") is a free, open-source tool that lets you generate videos using advanced AI models—even on modest GPUs.
 
 ## What This Template Provides
-
-This template uses a lean RunPod Ubuntu 24.04 service base with a pinned CUDA 12.8 / PyTorch 2.10 environment. It gives you a fully configured environment with:
 
 - ✅ **Wan2GP Application** - Ready to use on port 7862 (password protected)
 - ✅ **Jupyter Lab** - Development environment on port 8888
@@ -27,13 +25,6 @@ This template uses a lean RunPod Ubuntu 24.04 service base with a pinned CUDA 12
 
 - **NVIDIA Driver**: Select a machine with an **R570 or newer** NVIDIA driver. CUDA 12.8 is supplied by the container, so the host does not need a separate CUDA 12.8 toolkit.
 - **Supported GPUs**: A40 and RTX 5090
-
-Mount your volume at `/workspace`. The template automatically selects storage mode and prints it in the pod logs. To override detection, set `WAN2GP_STORAGE` in the template environment.
-
-- **Volume disk or network volume** (`standard`) keeps the existing checkout and data in `/workspace/Wan2GP`.
-- **Global volume** (`global`) keeps checkpoints, LoRAs, outputs and main settings in `/workspace/ckpts`, `/workspace/loras`, `/workspace/outputs` and `/workspace/config`. The checkout, queued jobs and live updates stay on the container disk. Allow five seconds for settings to sync before stopping. Use one writer per volume.
-
-Use `/opt/wan2gp-runtime/Wan2GP` for the active application directory in either mode, including in tutorials that refer to `/workspace/Wan2GP`.
 
 ### 2. Wait for Startup (Important!)
 
@@ -77,8 +68,6 @@ WAN2GP_PASSWORD=your_secure_password
 
 ### Check logs for issues
 
-On global volumes, both `/workspace/wan2gp.log` and `/workspace/supervisord.log` update in batches about every two seconds. For immediate output, use `tail -f /opt/wan2gp-runtime/wan2gp.log`.
-
 ```bash
 # Check if services are running
 tail -f /workspace/wan2gp.log
@@ -92,8 +81,8 @@ tail -f /workspace/wan2gp.log
 ### Out of Space?
 
 - Check available space on the volume and container disk
-- Clean up old outputs in `/opt/wan2gp-runtime/Wan2GP/outputs`
-- Remove unused models from `/opt/wan2gp-runtime/Wan2GP/ckpts`
+- Clean up old outputs in `/workspace/Wan2GP/outputs`
+- Remove unused models from `/workspace/Wan2GP/ckpts`
 - Remove old rotated logs only after checking which files are active.
 
 ### Running on RTX 5090
@@ -112,7 +101,7 @@ If you want to update the Wan2GP application to the latest version of Wan2GP wit
 > 🛑 **DANGER: This is an advanced feature and can break your pod.**
 >
 > - **Untested Code:** You are pulling the latest code from the Wan2GP repository, which has not been tested in this specific environment. It may have new dependencies or bugs that cause the application to fail.
-> - **Restarting Pod:** Standard mode retains live updates on the volume. In global mode a new container starts with the image version. Core CUDA, PyTorch, Triton, ONNX, and attention packages remain pinned to the container image.
+> - **Restarting Pod:** Live updates persist on the volume. Core CUDA, PyTorch, Triton, ONNX, and attention packages remain pinned to the container image.
 
 To run the live update:
 

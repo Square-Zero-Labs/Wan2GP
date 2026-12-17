@@ -42,7 +42,7 @@ TRUE_ENV_VALUES = {"1", "ON", "YES", "TRUE"}
 def source_root() -> Path:
     candidates = [
         Path(os.environ["WAN2GP_APP_DIR"]) if os.environ.get("WAN2GP_APP_DIR") else None,
-        Path("/opt/wan2gp-runtime/Wan2GP"),
+        Path("/workspace/Wan2GP"),
         Path("/opt/wan2gp_source"),
     ]
     for candidate in candidates:
