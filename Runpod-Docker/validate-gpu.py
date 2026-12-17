@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 
 
-app_dir = Path(os.environ.get("WAN2GP_APP_DIR", "/opt/wan2gp-runtime/Wan2GP"))
+app_dir = Path(os.environ.get("WAN2GP_APP_DIR", "/workspace/Wan2GP"))
 if not (app_dir / "shared").is_dir():
     image_source_dir = Path("/opt/wan2gp_source")
     if (image_source_dir / "shared").is_dir():
