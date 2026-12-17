@@ -6,6 +6,7 @@ on:
       - main
       - docker
       - update-12-15-2026
+      - remove-global-volume-support
 
 env:
   REGISTRY: ghcr.io
