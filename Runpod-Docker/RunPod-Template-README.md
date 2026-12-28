@@ -1,6 +1,6 @@
 # Wan2GP - AI Image and Video Generation Template
 
-#### Last Updated on 12/20/2026 to WanGP v22.02 It’s Alive… and Talking!
+#### Last Updated on 12/27/2026 to WanGP v24.10 Leftovers...
 
 > **RunPod Global Volumes are unsupported.** Mount a Volume Disk or Network Volume at `/workspace`. Choose a Network Volume to keep files across pod replacements.
 
